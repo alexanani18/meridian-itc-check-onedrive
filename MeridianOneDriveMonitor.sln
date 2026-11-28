@@ -1,0 +1,36 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{7DC75A02-8313-4519-8F0D-01AA1AA30B82}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OneDriveMonitor.Tests", "tests\OneDriveMonitor.Tests\OneDriveMonitor.Tests.csproj", "{DB9F11CC-7E9D-450F-86B3-4A511F43A13F}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{F92B1528-0F62-4E11-8677-5EB0D4205DD3}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OneDriveMonitor", "src\OneDriveMonitor\OneDriveMonitor.csproj", "{E020C3E2-74C1-402D-BC42-FF078F6D0C76}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{DB9F11CC-7E9D-450F-86B3-4A511F43A13F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{DB9F11CC-7E9D-450F-86B3-4A511F43A13F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{DB9F11CC-7E9D-450F-86B3-4A511F43A13F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{DB9F11CC-7E9D-450F-86B3-4A511F43A13F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{E020C3E2-74C1-402D-BC42-FF078F6D0C76}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E020C3E2-74C1-402D-BC42-FF078F6D0C76}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E020C3E2-74C1-402D-BC42-FF078F6D0C76}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E020C3E2-74C1-402D-BC42-FF078F6D0C76}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{DB9F11CC-7E9D-450F-86B3-4A511F43A13F} = {7DC75A02-8313-4519-8F0D-01AA1AA30B82}
+		{E020C3E2-74C1-402D-BC42-FF078F6D0C76} = {F92B1528-0F62-4E11-8677-5EB0D4205DD3}
+	EndGlobalSection
+EndGlobal
