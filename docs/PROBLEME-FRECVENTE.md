@@ -32,4 +32,8 @@ Cauze: executabilul a fost mutat sau șters, sarcina a fost dezactivată sau mod
 (refolosește doar sarcina proprie). Dacă există o sarcină străină cu același nume, aplicația nu o modifică – IT trebuie să o redenumească.
 
 **Apare un avertisment SmartScreen**
-Executabilul 1.0.0 nu este semnat digital. Pornește-l doar dacă l-ai primit de la IT.
+Installerul și executabilul 1.0.0 nu sunt semnate digital (decizie pentru această versiune). Continuă (**Mai multe informații → Executați oricum**)
+doar dacă fișierul provine de la Meridian-ITC și suma SHA-256 se potrivește.
+
+**Windows blochează installerul sau aplicația fără opțiune de continuare**
+Pe calculatorul este activ Smart App Control, care blochează fișierele nesemnate. Nu dezactiva protecția; contactează Meridian-ITC.

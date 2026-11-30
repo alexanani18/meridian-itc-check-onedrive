@@ -1,6 +1,18 @@
 # Ghid de dezinstalare – Meridian OneDrive Monitor 1.0.0
 
-Un executabil aflat în execuție nu se șterge singur. Procedura are doi pași siguri, fără installer.
+## Aplicație instalată cu installerul
+
+**Setări Windows → Aplicații → Aplicații instalate → Meridian OneDrive Monitor → Dezinstalare.**
+
+Dezinstalarea: închide controlat aplicația (dacă rulează), elimină sarcina proprie de pornire automată, înregistrările proprii de notificări,
+copia din locația stabilă (dacă a fost creată din Setări), executabilul, scurtăturile și intrarea din Aplicații instalate.
+Configurația, istoricul și jurnalele se păstrează (vezi „Ce se păstrează” mai jos). Fișierele și folderele OneDrive nu sunt atinse.
+
+Dacă dezinstalarea anunță că aplicația nu a putut fi închisă: System Tray → **Închide aplicația**, apoi repetă dezinstalarea.
+
+## Aplicație folosită fără installer (executabil simplu)
+
+Un executabil aflat în execuție nu se șterge singur. Procedura are doi pași siguri.
 
 ## Pasul 1 – oprește aplicația și pornirea automată
 

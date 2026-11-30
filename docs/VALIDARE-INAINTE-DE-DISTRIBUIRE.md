@@ -1,8 +1,11 @@
 # Validare obligatorie înainte de distribuire – 1.0.0
 
 Distribuirea către calculatoarele organizației utilizatoare este condiționată de validarea pe **un calculator cu Microsoft OneDrive instalat și configurat**.
-Pe calculatorul de dezvoltare OneDrive nu este instalat, deci aceste verificări **nu au fost executate**. Bifează fiecare punct, notează data,
+Aceste verificări **nu au fost executate** (NOT TESTED). Bifează fiecare punct, notează data,
 calculatorul și rezultatul.
+
+Scenariile installerului (termeni, silent, reinstalare, actualizare, downgrade, dezinstalare) se verifică întâi în Windows Sandbox,
+vezi [TESTARE-SANDBOX.md](TESTARE-SANDBOX.md). Verificările de mai jos rămân obligatorii pe un calculator real.
 
 Pregătire: copiază `MeridianOneDriveMonitor.exe` 1.0.0, folosește un cont de test sau un utilizator care acceptă o scurtă întrerupere a OneDrive.
 
@@ -22,9 +25,9 @@ Pregătire: copiază `MeridianOneDriveMonitor.exe` 1.0.0, folosește un cont de 
 | 12 | Monitorizare dezactivată + pornire cu Windows activă; reconectare | Aplicația pornește gri; nu verifică, nu pornește OneDrive, nu notifică; nu se reactivează singură | |
 | 13 | Logoff / shutdown cu aplicația pornită | Fără confirmare, fără blocarea închiderii; la următorul logon pornește (dacă pornirea este activă) | |
 | 14 | Diagnostic → **Copiază diagnosticul** | Fără e-mail, parole, tokenuri; căi anonimizate | |
-| 15 | Executabilul este semnat? | Pentru distribuirea oficială: semnat cu certificatul Meridian-ITC (vezi DECIZII-DISTRIBUIRE.md) | |
+| 15 | Avertismentele pentru fișiere nesemnate | Decizie MVP: nesemnat. SmartScreen afișează avertismentul documentat; pe un calculator cu Smart App Control activ blocarea este cea documentată (vezi DECIZII-DISTRIBUIRE.md) | |
 | 16 | Pe un calculator cu o versiune anterioară instalată (cu pornire automată activă): pornește noul executabil din locația stabilă | Configurația, istoricul și starea notificărilor sunt preluate; sarcina anterioară este înlocuită de `Meridian.OneDriveMonitor` (o singură sarcină); fără al doilea monitor | |
 | 17 | Pornește noul executabil cât timp versiunea anterioară rulează | Se închide cu mesaj; versiunea anterioară nu este oprită | |
 | 18 | Prima notificare reală după migrare | Titlu „Meridian – …”, numele aplicației în Centrul de notificări este „Meridian OneDrive Monitor”; butoanele funcționează | |
 
-Fără toate punctele 1–14 și 16–18 bifate (și punctul 15 pentru distribuire oficială) versiunea 1.0.0 nu trebuie considerată pregătită pentru producție.
+Fără toate punctele 1–18 bifate versiunea 1.0.0 nu trebuie considerată pregătită pentru producție.

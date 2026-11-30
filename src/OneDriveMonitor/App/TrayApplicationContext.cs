@@ -166,6 +166,9 @@ public sealed class TrayApplicationContext : ApplicationContext, IFormActions
             confirmed = false;
         }
 
+        // Logoff/installer a cerut oprirea cat timp dialogul era deschis: acea oprire continua (fara repornire programata).
+        if (ExitReason != ExitReason.None) return;
+
         if (!confirmed)
         {
             _exiting = false;
@@ -191,14 +194,21 @@ public sealed class TrayApplicationContext : ApplicationContext, IFormActions
     /// Logoff/shutdown: fara confirmare, fara a impiedica inchiderea Windows si fara a programa o repornire.
     /// La urmatorul logon, sarcina din Task Scheduler porneste monitorul daca pornirea automata este activata.
     /// </summary>
-    private void OnSessionEnding(object? sender, Microsoft.Win32.SessionEndingEventArgs e)
+    private void OnSessionEnding(object? sender, Microsoft.Win32.SessionEndingEventArgs e) =>
+        StopWithoutConfirmation(ExitReason.SessionEnding, "Închidere Windows (logoff/shutdown): aplicația se oprește controlat.");
+
+    /// <summary>Inchidere ceruta de installer (actualizare/dezinstalare): ca la logoff, fara confirmare si fara repornire programata.</summary>
+    public void RequestInstallerShutdown() =>
+        StopWithoutConfirmation(ExitReason.InstallerRequested, "Închidere cerută de installer: aplicația se oprește controlat.");
+
+    private void StopWithoutConfirmation(ExitReason reason, string logMessage)
     {
-        if (ExitReason == ExitReason.UserRequested) return;
-        ExitReason = ExitReason.SessionEnding;   // setat imediat: Program nu va programa repornirea
+        if (ExitReason != ExitReason.None) return;
+        ExitReason = reason;   // setat imediat: Program nu va programa repornirea
         PostToUi(() =>
         {
             _exiting = true;
-            _log.Info("Închidere Windows (logoff/shutdown): aplicația se oprește controlat.");
+            _log.Info(logMessage);
             _mainForm?.Close();
             _historyForm?.Close();
             _settingsForm?.Close();

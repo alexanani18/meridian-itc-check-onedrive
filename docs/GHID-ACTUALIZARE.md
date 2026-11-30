@@ -1,6 +1,21 @@
-# Ghid de actualizare manuală – de la 1.0.0 la o versiune ulterioară
+# Ghid de actualizare – de la 1.0.0 la o versiune ulterioară
 
-Nu există actualizare automată. Procedura păstrează configurația, istoricul și jurnalele (se află în
+Nu există actualizare automată.
+
+## Aplicație instalată cu installerul
+
+Pornește installerul noii versiuni (`MeridianOneDriveMonitor_Setup.exe`) și urmează asistentul. Installerul:
+- detectează instalarea existentă și folosește același folder (fără instalări duplicate);
+- închide controlat aplicația înainte de a înlocui executabilul (fără confirmare și fără repornire programată);
+- păstrează configurația, istoricul, jurnalele și pornirea automată existentă (sarcina indică același executabil, actualizat);
+- refuză instalarea unei versiuni mai vechi decât cea instalată. Reinstalarea aceleiași versiuni este permisă (reparare).
+
+Opțiunea „Pornește aplicația odată cu Windows” din installer este nebifată de fiecare dată: dacă nu o bifezi, configurația existentă rămâne
+neschimbată. Bifată, activează (sau repară) pornirea automată pentru executabilul instalat.
+
+## Aplicație folosită fără installer (executabil simplu)
+
+Procedura de mai jos este pentru executabilul simplu. Procedura păstrează configurația, istoricul și jurnalele (se află în
 `%LOCALAPPDATA%\Meridian-ITC\OneDriveMonitor\` și nu sunt atinse), nu suprascrie un executabil în execuție, nu creează a doua sarcină
 Task Scheduler (are același nume și se reutilizează) și nu duce la a doua instanță.
 

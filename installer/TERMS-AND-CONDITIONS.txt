@@ -1,0 +1,39 @@
+﻿TERMENI DE UTILIZARE ȘI LIMITAREA RĂSPUNDERII
+
+Meridian OneDrive Monitor – Meridian-ITC
+
+Prin instalarea și utilizarea acestei aplicații, utilizatorul declară că a citit, a înțeles și acceptă următoarele condiții:
+
+1. Utilizarea pe propria răspundere
+
+Instalarea, configurarea și utilizarea aplicației Meridian OneDrive Monitor se realizează pe propria răspundere a utilizatorului.
+
+2. Limitarea răspunderii
+
+În limitele permise de legislația aplicabilă, Meridian-ITC nu își asumă răspunderea pentru eventualele pierderi de date, fișiere șterse, modificate, corupte sau indisponibile, întreruperi ale activității ori alte prejudicii rezultate din instalarea, configurarea sau utilizarea aplicației.
+
+3. Copii de siguranță
+
+Utilizatorul este responsabil pentru efectuarea și verificarea copiilor de siguranță ale datelor și fișierelor înainte de instalarea și utilizarea aplicației.
+
+4. Instalarea fără suport tehnic
+
+Instalarea sau configurarea aplicației fără asistența echipei Meridian-ITC se realizează pe propria răspundere.
+
+În limitele permise de lege, Meridian-ITC nu își asumă răspunderea pentru problemele rezultate din instalarea, configurarea sau utilizarea necorespunzătoare a aplicației, efectuate fără asistență tehnică.
+
+5. Garanții
+
+Aplicația este furnizată în forma disponibilă, fără garanții suplimentare privind funcționarea neîntreruptă, absența erorilor sau compatibilitatea cu toate configurațiile hardware și software, cu respectarea drepturilor obligatorii prevăzute de lege.
+
+6. Suport tehnic
+
+Suportul tehnic este oferit în conformitate cu acordurile existente între Meridian-ITC și beneficiar. Instalarea independentă a aplicației nu implică automat acordarea de suport tehnic gratuit.
+
+7. Acceptarea condițiilor
+
+Prin continuarea instalării, utilizatorul confirmă că a citit și acceptă aceste condiții.
+
+Dacă utilizatorul nu este de acord, acesta trebuie să întrerupă procesul de instalare.
+
+© Meridian-ITC. Toate drepturile rezervate.

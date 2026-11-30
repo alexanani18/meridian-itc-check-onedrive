@@ -42,13 +42,40 @@ Aceasta înseamnă ≈ 0,03 % dintr-un nucleu în medie.
 **Decizie: se păstrează mecanismul actual.** O „optimizare” ar necesita un lansator separat, o condiție pe proces în Task Scheduler (nu există) sau un
 watchdog permanent (interzis) și ar pune în pericol recuperarea după crash, care este scopul declanșatorului.
 
+## Installer (Inno Setup, per utilizator)
+
+`installer/MeridianOneDriveMonitor.iss`, generat cu `scripts/build-installer.ps1`.
+
+- **Per utilizator, fără administrator** (`PrivilegesRequired=lowest`): aplicația rulează doar pentru utilizatorul curent (sarcină Task Scheduler
+  proprie, date în `%LOCALAPPDATA%`), deci o instalare per-mașină nu aduce nimic. Folder implicit `%LOCALAPPDATA%\Programs\Meridian-ITC\OneDriveMonitor`;
+  sunt refuzate ca destinație folderul datelor aplicației (executabilul rămâne separat de configurație și jurnale), folderele OneDrive
+  (fișiere sincronizate, posibil doar online) și locațiile de rețea (pornirea automată le refuză oricum).
+- **AppId permanent** `{98649B7A-43D2-4BBE-9B13-1867E77B1109}` (și în `Startup/InstalledLocation.cs`): reinstalarea/actualizarea folosesc aceeași
+  intrare și același folder; downgrade-ul este refuzat.
+- **Un singur mecanism de pornire automată**: installerul nu creează chei Run sau sarcini proprii, ci apelează aplicația:
+  `--enable-startup` (sarcina proprie, pentru executabilul instalat), `--shutdown` (închidere controlată prin eveniment numit per utilizator,
+  fără confirmare și fără repornire programată), `--uninstall --silent` (curățarea existentă `--uninstall`, fără ferestre).
+  Executabilul instalat este considerat locație permanentă: Setările nu mai propun copierea în locația stabilă (copia nu ar fi actualizată de installer).
+- **Termeni obligatorii**: pagina de licență standard; instalarea silențioasă este refuzată (ar sări peste acceptare).
+- **Traducerea română** a Inno Setup este cea neoficială din repo-ul Inno Setup (tag `is-6_7_3`), convertită la UTF-8 cu ș/ț corecte și completată
+  cu mesajele noi din 6.7 (`installer/languages/Romanian.isl`).
+- Restart Manager (`CloseApplications=yes`) rămâne doar ca rezervă pentru fișiere blocate.
+
 ## Semnarea executabilului
 
-**Executabil nesemnat – semnarea rămâne de realizat înainte de distribuirea oficială.**
-Pe mașina de dezvoltare nu există certificat de semnare a codului (`Cert:\CurrentUser\My -CodeSigningCert` este gol, `signtool` indisponibil).
-Nu s-au folosit certificate de test sau fictive. Fără semnătură, Windows SmartScreen poate afișa un avertisment la prima pornire; aplicația nu încearcă
-să îl ocolească. Recomandare: certificat de code signing (OV/EV) al Meridian-ITC, apoi `signtool sign /fd SHA256 /tr <timestamp> /td SHA256 /a MeridianOneDriveMonitor.exe`
-și republicarea doar a fișierului semnat.
+**Decizie finală (MVP): aplicația și installerul rămân nesemnate digital.** Semnarea nu face parte din MVP și nu va fi implementată.
+Nu se folosesc certificate de test, self-signed sau fictive și nu se pretinde că fișierele sunt de încredere.
+
+Limitări acceptate și documentate pentru utilizatori (GHID-INSTALARE.md, PROBLEME-FRECVENTE.md):
+- **SmartScreen** poate afișa „Windows a protejat computerul” la prima pornire a installerului; utilizatorul poate continua doar dacă fișierul
+  provine de la Meridian-ITC și suma SHA-256 se potrivește.
+- **Smart App Control** (Windows 11, când este activ) blochează fișierele nesemnate **fără opțiune de continuare**: pe astfel de calculatoare
+  installerul și aplicația nu pot rula. Nu se dezactivează și nu se ocolește protecția; utilizatorul contactează Meridian-ITC.
+- Același efect apare pe calculatorul de dezvoltare (DLL-ul de teste și installerul sunt blocate): build-ul, testele și validarea se fac în
+  Windows Sandbox (TESTARE-SANDBOX.md).
+
+Dacă decizia se schimbă ulterior: certificat de code signing (OV/EV) al Meridian-ITC, `signtool sign /fd SHA256 /tr <timestamp> /td SHA256` pentru
+executabil (înainte de împachetare) și pentru installer (`SignTool` în Inno Setup).
 
 ## Date și configurare
 

@@ -19,12 +19,14 @@ public sealed class StartupService : IStartupService
     private readonly string _taskName;
     private readonly Func<string?> _userSid;
     private readonly Func<string?>? _legacyConflict;
+    private readonly Func<string, bool>? _isInstalledExecutable;
     private readonly object _lock = new();
 
     public StartupService(ITaskSchedulerClient client, StableLocation stable, Func<string> currentExecutable,
         Func<string> userId, ILog log, Func<DateTime>? now = null, string taskName = TaskDefinition.DefaultTaskName,
-        Func<string?>? userSid = null, Func<string?>? legacyConflict = null)
+        Func<string?>? userSid = null, Func<string?>? legacyConflict = null, Func<string, bool>? isInstalledExecutable = null)
     {
+        _isInstalledExecutable = isInstalledExecutable;
         _legacyConflict = legacyConflict;
         _client = client;
         _stable = stable;
@@ -38,7 +40,15 @@ public sealed class StartupService : IStartupService
 
     public string StableExecutablePath => _stable.ExecutablePath;
 
-    public bool NeedsLocationChoice => !_stable.IsStable(_currentExecutable());
+    /// <summary>Executabilul instalat de installer este deja intr-o locatie permanenta (si actualizata): nu se propune copierea.</summary>
+    public bool NeedsLocationChoice
+    {
+        get
+        {
+            var current = _currentExecutable();
+            return !_stable.IsStable(current) && _isInstalledExecutable?.Invoke(current) != true;
+        }
+    }
 
     public StartupStatus GetStatus()
     {

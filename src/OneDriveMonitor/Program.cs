@@ -17,6 +17,14 @@ internal static class Program
     private const int ExitOk = 0;
     private const int ExitFatal = 1;
     private const int ExitGuardFailed = 2;
+    // Coduri folosite de installer (installer/MeridianOneDriveMonitor.iss).
+    internal const int ExitInstanceRunning = 3;
+    internal const int ExitOperationFailed = 4;
+
+    // Comenzi fara interfata, apelate doar de installer.
+    internal const string ShutdownArgument = "--shutdown";
+    internal const string EnableStartupArgument = "--enable-startup";
+    internal const string SilentArgument = "--silent";
 
     [STAThread]
     private static int Main(string[] args)
@@ -28,13 +36,26 @@ internal static class Program
 
         try
         {
+            // Nu achizitioneaza mutex-ul: doar cere instantei existente sa se opreasca si asteapta.
+            if (HasArgument(args, ShutdownArgument))
+                return RequestShutdown(SingleInstanceGuard.DefaultName(), ShutdownSignal.DefaultName(), TimeSpan.FromSeconds(30), log);
+
+            var enableStartup = HasArgument(args, EnableStartupArgument);
+            var silent = HasArgument(args, SilentArgument);
+
             // Protectia de instanta unica este verificata prima, pentru ca o a doua
             // instanta sa nu atinga fisierul de configurare (creare/redenumire).
             try
             {
-                decision = Decide(SingleInstanceGuard.DefaultName(), SingleInstanceGuard.LegacyName(), IsUninstallRequest(args), out guard, out legacyGuard);
+                decision = Decide(SingleInstanceGuard.DefaultName(), SingleInstanceGuard.LegacyName(), IsUninstallRequest(args) || enableStartup, out guard, out legacyGuard);
                 if (decision == StartDecision.AnotherInstance)
                 {
+                    if (enableStartup || (silent && IsUninstallRequest(args)))
+                    {
+                        log.Warn("Comanda installerului nu a rulat: aplicația este pornită.");
+                        return ExitInstanceRunning;
+                    }
+
                     if (IsUninstallRequest(args))
                     {
                         ApplicationConfiguration.Initialize();
@@ -56,7 +77,8 @@ internal static class Program
                 return ExitGuardFailed;
             }
 
-            if (IsUninstallRequest(args)) return RunUninstall(log);
+            if (IsUninstallRequest(args)) return RunUninstall(log, silent);
+            if (enableStartup) return RunEnableStartup(log);
 
             if (decision == StartDecision.LegacyRunning)
             {
@@ -135,8 +157,7 @@ internal static class Program
             Func<string?> userSid = () => System.Security.Principal.WindowsIdentity.GetCurrent().User?.Value;
             // Cat timp sarcina anterioara (demonstrabil a aplicatiei) este activa, pornirea automata noua nu se activeaza (ar fi doua sarcini).
             var legacyTasks = new LegacyTaskInspector(scheduler, userName, userSid);
-            var startup = new StartupService(scheduler, new StableLocation(AppPaths.AppDirectory),
-                () => Environment.ProcessPath ?? "", userName, log, legacyConflict: legacyTasks.ActiveConflict);
+            var startup = NewStartupService(scheduler, currentExe, log, legacyTasks.ActiveConflict);
             // Sarcina anterioara: migrata doar daca apartine demonstrabil aplicatiei anterioare (vezi LegacyTaskMigrator).
             new LegacyTaskMigrator(scheduler, startup, userName, userSid, log, enable: startup.EnableForMigration).Run();
             ReconcileStartup(startup, configService, history, log);
@@ -161,6 +182,8 @@ internal static class Program
                 () => context.PostToUi(context.ShowMainWindow), log);
             toast.ActionInvoked += actions.Handle;
 
+            using var shutdownSignal = new ShutdownSignal(ShutdownSignal.DefaultName(), context.RequestInstallerShutdown);
+
             monitor.Start();
             if (config.MonitoringEnabled) connectivity.Start();
             Application.Run(context);
@@ -172,7 +195,12 @@ internal static class Program
 
             connectivity.Stop();
             monitor.Dispose();
-            history.Record(HistoryEventType.MonitorStopped, "Monitor oprit", context.ExitReason == ExitReason.SessionEnding ? "Închidere Windows (logoff/shutdown)." : "Închidere confirmată de utilizator.");
+            history.Record(HistoryEventType.MonitorStopped, "Monitor oprit", context.ExitReason switch
+            {
+                ExitReason.SessionEnding => "Închidere Windows (logoff/shutdown).",
+                ExitReason.InstallerRequested => "Închidere cerută de installer (actualizare sau dezinstalare).",
+                _ => "Închidere confirmată de utilizator.",
+            });
 
             log.Info("Aplicația a fost închisă.");
             return ExitOk;
@@ -229,23 +257,92 @@ internal static class Program
         args.Any(a => string.Equals(a, UninstallCommand.Argument, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Curatarea proprie la dezinstalare (rulata explicit de utilizator, vezi docs/GHID-DEZINSTALARE.md).</summary>
-    private static int RunUninstall(FileLogger log)
+    /// <param name="silent">Rulata de installer: fara confirmare si fara ferestre; rezultatul este codul de iesire.</param>
+    private static int RunUninstall(FileLogger log, bool silent)
     {
-        ApplicationConfiguration.Initialize();
+        if (!silent) ApplicationConfiguration.Initialize();
         var currentExe = Environment.ProcessPath ?? "";
         var stable = new StableLocation(AppPaths.AppDirectory);
-        var startup = new StartupService(new ComTaskSchedulerClient(), stable, () => currentExe,
-            () => System.Security.Principal.WindowsIdentity.GetCurrent().Name, log);
+        var startup = NewStartupService(new ComTaskSchedulerClient(), currentExe, log);
         var cleaner = new OwnedResourcesCleaner(startup, new ToastRegistrationMaintenance(new WindowsToastRegistry(), log), stable, log);
-        var command = new UninstallCommand(cleaner, stable, currentExe,
-            question => MessageBox.Show(question, AppInfo.Name, MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes);
+        var command = new UninstallCommand(cleaner, stable, currentExe, silent
+            ? _ => true
+            : question => MessageBox.Show(question, AppInfo.Name, MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes);
 
-        log.Info("Dezinstalare cerută explicit (--uninstall).");
+        log.Info(silent ? "Dezinstalare cerută de installer (--uninstall --silent)." : "Dezinstalare cerută explicit (--uninstall).");
         var outcome = command.Run();
-        log.Info($"Dezinstalare: {outcome}.");
-        MessageBox.Show(command.Message, AppInfo.Name, MessageBoxButtons.OK, MessageBoxIcon.Information);
+        log.Info($"Dezinstalare: {outcome}. {command.Message}");
+        if (!silent)
+        {
+            MessageBox.Show(command.Message, AppInfo.Name, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return ExitOk;
+        }
+
+        return outcome == UninstallOutcome.Done && command.Summary?.TaskRemoved == true ? ExitOk : ExitOperationFailed;
+    }
+
+    /// <summary>
+    /// Activarea pornirii automate din installer, prin mecanismul existent (sarcina proprie din Task Scheduler), pentru executabilul
+    /// instalat (fara copia din locatia stabila). Preferinta din config.json se aliniaza; monitorizarea ramane cum a fost setata.
+    /// </summary>
+    private static int RunEnableStartup(FileLogger log)
+    {
+        new LegacyDataMigrator(log).Run(AppPaths.LegacyDataDirectory, AppPaths.DataDirectory);
+        var configService = new ConfigService(AppPaths.ConfigFile, log);
+        var config = configService.Load();
+
+        var scheduler = new ComTaskSchedulerClient();
+        var legacyTasks = new LegacyTaskInspector(scheduler,
+            () => System.Security.Principal.WindowsIdentity.GetCurrent().Name,
+            () => System.Security.Principal.WindowsIdentity.GetCurrent().User?.Value);
+        var startup = NewStartupService(scheduler, Environment.ProcessPath ?? "", log, legacyTasks.ActiveConflict);
+
+        var result = startup.Enable(copyToStableLocation: false, config.MonitoringEnabled);
+        if (!result.Success)
+        {
+            log.Warn("Pornirea automată nu a putut fi activată din installer: " + result.Error);
+            return ExitOperationFailed;
+        }
+
+        if (!config.StartWithWindows)
+        {
+            var updated = config.Clone();
+            updated.StartWithWindows = true;
+            configService.Save(updated);
+        }
+
+        log.Info("Pornirea automată a fost activată din installer.");
         return ExitOk;
     }
+
+    /// <summary>Cere instantei care ruleaza sa se opreasca controlat si asteapta eliberarea mutex-ului de instanta unica.</summary>
+    internal static int RequestShutdown(string guardName, string signalName, TimeSpan timeout, ILog log)
+    {
+        // O instanta abia pornita detine mutex-ul inainte sa asculte semnalul: semnalul se reincearca pana la expirare.
+        var signaled = false;
+        var deadline = DateTime.UtcNow + timeout;
+        while (true)
+        {
+            if (!SingleInstanceGuard.IsHeldElsewhere(guardName)) return ExitOk;
+            if (DateTime.UtcNow >= deadline) break;
+            if (!signaled) signaled = ShutdownSignal.Request(signalName);
+            Thread.Sleep(200);
+        }
+
+        log.Warn(signaled
+            ? "Închidere cerută de installer: instanța pornită nu s-a oprit în timpul alocat."
+            : "Închidere cerută de installer: instanța pornită nu acceptă închiderea automată (versiune anterioară).");
+        return ExitInstanceRunning;
+    }
+
+    private static StartupService NewStartupService(ITaskSchedulerClient scheduler, string currentExe, ILog log,
+        Func<string?>? legacyConflict = null) =>
+        new(scheduler, new StableLocation(AppPaths.AppDirectory), () => currentExe,
+            () => System.Security.Principal.WindowsIdentity.GetCurrent().Name, log,
+            legacyConflict: legacyConflict, isInstalledExecutable: InstalledLocation.IsInstalledExecutable);
+
+    private static bool HasArgument(string[] args, string argument) =>
+        args.Any(a => string.Equals(a, argument, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Lansare facuta de sarcina din Task Scheduler (argumentul fix --scheduled).</summary>
     internal static bool IsScheduledLaunch(string[] args) =>
