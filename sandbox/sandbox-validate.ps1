@@ -165,7 +165,7 @@ try {
     Ask 'M1' 'Termenii au fost afișați complet, cu diacritice corecte (ă, â, î, ș, ț)?'
     Ask 'M2' 'Următorul a fost dezactivat până la „Accept”, iar cu „Nu accept” nu s-a putut continua?'
     Ask 'M7' 'Folderul din OneDrive a fost refuzat cu un mesaj clar?'
-    Ask 'M3''Asistentul a avut pașii: bun venit, termeni, locație, opțiuni, rezumat, instalare, final (în română, cu iconița și imaginea Meridian)?'
+    Ask 'M3' 'Asistentul a avut pașii: bun venit, termeni, locație, opțiuni, rezumat, instalare, final (în română, cu iconița și imaginea Meridian)?'
     Test-Check 'I2' 'Executabilul este în folderul implicit' { Test-Path $installedExe }
     Test-Check 'I3' 'Intrare în Installed Apps: versiune 1.0.0, publisher Meridian-ITC, locația corectă' {
         $k = Get-ItemProperty $appIdKey
@@ -223,7 +223,7 @@ try {
     $code = Invoke-Setup $setup @() 'setup-2-reinstall.log'
     Test-Check 'R1' 'Reinstalarea s-a încheiat cu succes' { if ($code -eq 0) { $true } else { "exit code $code" } }
     Ask 'R2' 'Pagina de alegere a locației a fost omisă?'
-    Test-Check 'R3' 'O singură intrare în Installed Apps' { $n = (Get-UninstallEntries).Count; if ($n -eq 1) { $true } else { "$n intrări" } }
+    Test-Check 'R3' 'O singură intrare în Installed Apps' { $n = @(Get-UninstallEntries).Count; if ($n -eq 1) { $true } else { "$n intrări" } }
     Test-Check 'R4' 'Un singur executabil instalat, în același folder' {
         $n = @(Get-ChildItem -LiteralPath $installDir -Filter $exeName).Count; if ($n -eq 1) { $true } else { "$n executabile" }
     }
@@ -240,7 +240,10 @@ try {
         $code = Invoke-Setup $setupTest @() 'setup-3-upgrade.log'
         Test-Check 'U1' 'Actualizarea s-a încheiat cu succes' { if ($code -eq 0) { $true } else { "exit code $code" } }
         Test-Check 'U2' 'Installed Apps arată versiunea 1.0.1' { (Get-ItemProperty $appIdKey).DisplayVersion -eq '1.0.1' }
-        Test-Check 'U3' 'Același folder, o singură intrare' { (Test-Path $installedExe) -and (Get-UninstallEntries).Count -eq 1 }
+        Test-Check 'U3' 'Același folder, o singură intrare' {
+            $n = @(Get-UninstallEntries).Count
+            if (-not (Test-Path $installedExe)) { 'executabilul lipsește din folderul instalat' } elseif ($n -ne 1) { "$n intrări" } else { $true }
+        }
         Test-Check 'U4' 'Configurația a fost păstrată' { $c = Get-Config; $c.CheckIntervalMinutes -eq 17 -and $c.RemindersEnabled -eq $false }
         Test-Check 'U5' 'Istoricul a fost păstrat (nu are mai puține linii)' { (Get-HistoryLineCount) -ge $historyBefore }
         Test-Check 'U6' 'Aplicația pornită a fost închisă controlat de installer' {
@@ -268,11 +271,14 @@ try {
     $null = Start-Process -FilePath $uninstaller -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$(Join-Path $ResultsDir 'uninstall.log')`"" -PassThru
     $done = Wait-Until { -not (Test-Path $appIdKey) -and -not (Test-Path $installedExe) } 180
     Test-Check 'X1' 'Dezinstalarea s-a încheiat (intrarea și executabilul au dispărut)' { $done }
-    Test-Check 'X2' 'Folderul de instalare a fost eliminat' { -not (Test-Path $installDir) }
+    # The uninstaller removes the folder only after deleting its own files (it retries after a short delay).
+    Test-Check 'X2' 'Folderul de instalare a fost eliminat' {
+        if (Wait-Until { -not (Test-Path $installDir) } 60) { $true } else { "folderul există după 60 s: $installDir" }
+    }
     Test-Check 'X3' 'Scurtăturile au fost eliminate' { -not (Test-Path $startMenuLnk) -and -not (Test-Path $desktopLnk) }
     Test-Check 'X4' "Sarcina $taskName a fost eliminată" { -not (Get-TaskCommand) }
     Test-Check 'X5' 'Aplicația nu mai rulează' { (Get-AppProcess).Count -eq 0 }
-    Test-Check 'X6' 'Nicio intrare rămasă în Installed Apps' { (Get-UninstallEntries).Count -eq 0 }
+    Test-Check 'X6' 'Nicio intrare rămasă în Installed Apps' { $n = @(Get-UninstallEntries).Count; if ($n -eq 0) { $true } else { "$n intrări" } }
     Test-Check 'X7' 'Datele aplicației au fost păstrate (config, istoric, jurnale)' {
         (Test-Path $configFile) -and (Test-Path $historyFile) -and (Test-Path (Join-Path $dataDir 'Logs')) -and (Get-Config).CheckIntervalMinutes -eq 17
     }
